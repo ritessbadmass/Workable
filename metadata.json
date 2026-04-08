@@ -1,0 +1,5 @@
+{
+  "name": "Hands-Free Tutor",
+  "description": "An advanced knowledge engine that turns documents into interactive learning experiences. Features include hierarchical outlines, formula rendering, anchored study notes, and global vector search for deep document understanding.",
+  "requestFramePermissions": ["microphone"]
+}

@@ -1,0 +1,92 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    // Collection: library
+    // Document ID: itemId
+    // Fields:
+    //   - uid: string (required) - owner's UID
+    //   - title: string (required) - document title
+    //   - fileName: string (optional) - original filename
+    //   - pdfData: string (optional) - base64 encoded PDF
+    //   - currentChunkIndex: number (optional) - last read chunk
+    //   - highlights: list (optional) - array of strings
+    //   - notes: string (optional) - manual user notes
+    //   - createdAt: timestamp (required) - creation time
+    //   - updatedAt: timestamp (optional) - update time
+    //
+    // Collection: notes
+    // Document ID: noteId
+    // Fields:
+    //   - uid: string (required) - owner's UID
+    //   - documentId: string (optional) - reference to library item
+    //   - title: string (required) - note title
+    //   - content: string (required) - markdown content
+    //   - createdAt: timestamp (required) - creation time
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    function isValidLibraryItem(data) {
+      return data.keys().hasAll(['uid', 'title', 'createdAt']) &&
+             data.uid is string &&
+             data.title is string && data.title.size() > 0 && data.title.size() < 255 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() < 100000)) &&
+             (!('highlights' in data) || data.highlights is list) &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidNote(data) {
+      return data.keys().hasAll(['uid', 'title', 'content', 'createdAt']) &&
+             data.uid is string &&
+             data.title is string && data.title.size() > 0 && data.title.size() < 255 &&
+             data.content is string && data.content.size() > 0 && data.content.size() < 100000 &&
+             data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /library/{itemId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && 
+                      isValidLibraryItem(request.resource.data) && 
+                      request.resource.data.uid == request.auth.uid;
+      allow update: if isDocOwner() && 
+                      isValidLibraryItem(request.resource.data) && 
+                      request.resource.data.uid == resource.data.uid;
+      allow delete: if isDocOwner();
+    }
+
+    match /notes/{noteId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && 
+                      isValidNote(request.resource.data) && 
+                      request.resource.data.uid == request.auth.uid;
+      allow update: if isDocOwner() && 
+                      isValidNote(request.resource.data) && 
+                      request.resource.data.uid == resource.data.uid;
+      allow delete: if isDocOwner();
+    }
+    
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+  }
+}

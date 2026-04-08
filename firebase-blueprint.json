@@ -1,0 +1,48 @@
+{
+  "entities": {
+    "LibraryItem": {
+      "title": "Library Item",
+      "description": "A document saved in the user's library.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The UID of the owner." },
+        "title": { "type": "string", "description": "The title of the document." },
+        "fileName": { "type": "string", "description": "The original filename." },
+        "pdfData": { "type": "string", "description": "Base64 encoded PDF data (metadata only if large, but for this demo we'll store small PDFs)." },
+        "currentChunkIndex": { "type": "integer", "description": "The last read chunk index." },
+        "highlights": { 
+          "type": "array", 
+          "items": { "type": "string" },
+          "description": "Array of highlighted text segments." 
+        },
+        "notes": { "type": "string", "description": "Manual user notes for this document." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the item was added." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "When the item was last updated." }
+      },
+      "required": ["uid", "title", "createdAt"]
+    },
+    "StudyNote": {
+      "title": "Study Note",
+      "description": "A set of notes exported from a reading session.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The UID of the owner." },
+        "documentId": { "type": "string", "description": "Reference to the LibraryItem." },
+        "title": { "type": "string", "description": "The title of the notes." },
+        "content": { "type": "string", "description": "The Markdown content of the notes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the note was created." }
+      },
+      "required": ["uid", "title", "content", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/library/{itemId}": {
+      "schema": "LibraryItem",
+      "description": "User's personal document library."
+    },
+    "/notes/{noteId}": {
+      "schema": "StudyNote",
+      "description": "User's exported study notes."
+    }
+  }
+}
